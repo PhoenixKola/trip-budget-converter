@@ -135,12 +135,12 @@ export function Sky({ active }: { active: boolean }) {
       </Svg>
 
       <Drift top={4} from={-130} to={width} duration={90_000} startAt={0.3} running={running}>
-        <Svg width={104} height={50} viewBox="0 -6 104 50">
+        <Svg width={112} height={50} viewBox="0 -6 112 50">
           <Path d={CLOUD} fill="#FFFFFF" opacity={night ? 0.08 : 0.3} />
         </Svg>
       </Drift>
       <Drift top={34} from={-80} to={width} duration={64_000} startAt={0.72} running={running}>
-        <Svg width={64} height={31} viewBox="0 -6 104 50">
+        <Svg width={69} height={31} viewBox="0 -6 112 50">
           <Path d={CLOUD} fill="#FFFFFF" opacity={night ? 0.1 : 0.42} />
         </Svg>
       </Drift>
