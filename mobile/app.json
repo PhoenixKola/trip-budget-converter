@@ -16,8 +16,9 @@
       "package": "com.phoenixkola.udhetoshkurt",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundImage": "./assets/adaptive-background.png",
         "monochromeImage": "./assets/monochrome-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#2570DE"
       }
     },
     "plugins": [
