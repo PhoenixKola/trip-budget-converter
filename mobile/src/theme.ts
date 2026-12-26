@@ -1,182 +1,136 @@
 import React from "react";
 import { useColorScheme } from "react-native";
-import { getJson, setJson } from "./storage";
+import type { Category } from "./lib/trip";
+import { usePersisted } from "./storage";
 
 export type ThemeMode = "system" | "light" | "dark";
 
 export type Palette = {
   bg: string;
   card: string;
-  cardAlt: string;
+  input: string;
+  border: string;
   text: string;
   muted: string;
   faint: string;
-  border: string;
-  borderStrong: string;
-  inputBg: string;
   accent: string;
   accentSoft: string;
   onAccent: string;
+  sun: string;
+  onSun: string;
   success: string;
   successSoft: string;
   danger: string;
   dangerSoft: string;
-  shadow: string;
   overlay: string;
-  heroText: string;
-  heroMuted: string;
-  heroChip: string;
-  blurTint: "light" | "dark";
+  passShade: string;
 };
 
-export const LIGHT: Palette = {
-  bg: "#F3F5FA",
+const LIGHT: Palette = {
+  bg: "#EEF3FA",
   card: "#FFFFFF",
-  cardAlt: "#F8FAFD",
-  text: "#0B1220",
-  muted: "#5C6675",
-  faint: "rgba(11, 18, 32, 0.38)",
-  border: "rgba(11, 18, 32, 0.08)",
-  borderStrong: "rgba(11, 18, 32, 0.14)",
-  inputBg: "rgba(11, 18, 32, 0.03)",
-  accent: "#4F46E5",
-  accentSoft: "rgba(79, 70, 229, 0.10)",
+  input: "#F1F5FB",
+  border: "#DCE4F0",
+  text: "#0B1B38",
+  muted: "#52607A",
+  faint: "#7A879D",
+  accent: "#0B57D0",
+  accentSoft: "#E3EDFD",
   onAccent: "#FFFFFF",
-  success: "#059669",
-  successSoft: "rgba(5, 150, 105, 0.12)",
-  danger: "#DC2626",
-  dangerSoft: "rgba(220, 38, 38, 0.10)",
-  shadow: "rgba(2, 6, 23, 0.10)",
-  overlay: "rgba(4, 8, 18, 0.45)",
-  heroText: "#FFFFFF",
-  heroMuted: "rgba(255, 255, 255, 0.72)",
-  heroChip: "rgba(255, 255, 255, 0.16)",
-  blurTint: "light"
+  sun: "#FFC629",
+  onSun: "#0B1B38",
+  success: "#0B7A4B",
+  successSoft: "#E0F5EA",
+  danger: "#BF2F28",
+  dangerSoft: "#FCE8E6",
+  overlay: "rgba(5, 14, 33, 0.55)",
+  passShade: "rgba(9, 27, 66, 0.14)"
 };
 
-export const DARK: Palette = {
-  bg: "#070B14",
-  card: "#0F1626",
-  cardAlt: "#131B2E",
-  text: "#F2F5FB",
-  muted: "#939DAF",
-  faint: "rgba(242, 245, 251, 0.35)",
-  border: "rgba(255, 255, 255, 0.08)",
-  borderStrong: "rgba(255, 255, 255, 0.14)",
-  inputBg: "rgba(255, 255, 255, 0.05)",
-  accent: "#818CF8",
-  accentSoft: "rgba(129, 140, 248, 0.14)",
-  onAccent: "#0B1220",
-  success: "#34D399",
-  successSoft: "rgba(52, 211, 153, 0.14)",
-  danger: "#F87171",
-  dangerSoft: "rgba(248, 113, 113, 0.14)",
-  shadow: "rgba(0, 0, 0, 0.45)",
-  overlay: "rgba(0, 0, 0, 0.60)",
-  heroText: "#FFFFFF",
-  heroMuted: "rgba(255, 255, 255, 0.72)",
-  heroChip: "rgba(255, 255, 255, 0.14)",
-  blurTint: "dark"
+const DARK: Palette = {
+  bg: "#070E1C",
+  card: "#101C31",
+  input: "#182742",
+  border: "#22344F",
+  text: "#F0F4FB",
+  muted: "#9DACC6",
+  faint: "#7C8CA9",
+  accent: "#6FA8FF",
+  accentSoft: "#17305A",
+  onAccent: "#07152C",
+  sun: "#FFC629",
+  onSun: "#0B1B38",
+  success: "#4CD08E",
+  successSoft: "#113527",
+  danger: "#FF8A80",
+  dangerSoft: "#3A1D20",
+  overlay: "rgba(0, 0, 0, 0.65)",
+  passShade: "rgba(0, 0, 0, 0.35)"
+};
+
+/** Fixed hue per category, checked for colour-blind separation on both card surfaces. */
+const CATEGORY_LIGHT: Record<Category, string> = {
+  food: "#F47230",
+  transport: "#257DE0",
+  stay: "#6A4CE2",
+  fun: "#F2A600",
+  shopping: "#00B894",
+  other: "#8A96AB"
+};
+
+const CATEGORY_DARK: Record<Category, string> = {
+  food: "#E76624",
+  transport: "#338CED",
+  stay: "#9887EF",
+  fun: "#D28E05",
+  shopping: "#00A888",
+  other: "#71819D"
 };
 
 export const FONTS = {
-  display: "SpaceGrotesk_700Bold",
-  displaySemi: "SpaceGrotesk_600SemiBold",
-  displayMed: "SpaceGrotesk_500Medium",
-  bodyBold: "Inter_700Bold",
-  bodySemi: "Inter_600SemiBold",
-  bodyMed: "Inter_500Medium",
-  body: "Inter_400Regular"
+  displayBold: "BarlowCondensed_700Bold",
+  display: "BarlowCondensed_600SemiBold",
+  bold: "Barlow_700Bold",
+  semi: "Barlow_600SemiBold",
+  medium: "Barlow_500Medium"
 } as const;
 
-export const RADIUS = { sm: 12, md: 16, lg: 20, xl: 26, pill: 999 } as const;
-export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30 } as const;
+export const RADIUS = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
+export const GUTTER = 16;
 
-/** Rich two-stop gradients keyed by currency, used for the hero card. */
-const CURRENCY_GRADIENTS: Record<string, [string, string]> = {
-  EUR: ["#312E81", "#6366F1"],
-  ALL: ["#115E59", "#2DD4BF"],
-  USD: ["#064E3B", "#10B981"],
-  GBP: ["#4C1D95", "#8B5CF6"],
-  CHF: ["#881337", "#F43F5E"],
-  JPY: ["#831843", "#EC4899"],
-  TRY: ["#7C2D12", "#F97316"],
-  CAD: ["#7F1D1D", "#F87171"],
-  AUD: ["#78350F", "#F59E0B"],
-  SEK: ["#1E3A8A", "#3B82F6"],
-  NOK: ["#0C4A6E", "#0EA5E9"],
-  DKK: ["#9F1239", "#FB7185"],
-  PLN: ["#9D174D", "#F472B6"],
-  CZK: ["#134E4A", "#14B8A6"],
-  CNY: ["#7F1D1D", "#DC2626"],
-  INR: ["#7C2D12", "#FB923C"],
-  BRL: ["#14532D", "#22C55E"],
-  MXN: ["#14532D", "#4ADE80"],
-  KRW: ["#1E3A8A", "#60A5FA"],
-  ZAR: ["#3F6212", "#84CC16"]
-};
+const isMode = (x: unknown): x is ThemeMode => x === "system" || x === "light" || x === "dark";
 
-const GRADIENT_FALLBACKS: [string, string][] = [
-  ["#312E81", "#6366F1"],
-  ["#0C4A6E", "#0EA5E9"],
-  ["#134E4A", "#14B8A6"],
-  ["#4C1D95", "#8B5CF6"],
-  ["#831843", "#EC4899"],
-  ["#78350F", "#F59E0B"]
-];
-
-export function gradientFor(code: string): [string, string] {
-  const g = CURRENCY_GRADIENTS[code];
-  if (g) return g;
-  let h = 0;
-  for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) >>> 0;
-  return GRADIENT_FALLBACKS[h % GRADIENT_FALLBACKS.length];
-}
-
-/** Brand gradient (also the EUR gradient) used for the wordmark badge and buttons. */
-export const BRAND_GRADIENT: [string, string] = ["#4F46E5", "#8B5CF6"];
-
-type ThemeContextValue = {
+type ThemeValue = {
   palette: Palette;
+  categoryColors: Record<Category, string>;
   isDark: boolean;
   mode: ThemeMode;
   setMode: (m: ThemeMode) => void;
 };
 
-const ThemeContext = React.createContext<ThemeContextValue>({
-  palette: LIGHT,
-  isDark: false,
-  mode: "system",
-  setMode: () => {}
-});
-
-const MODE_KEY = "theme_mode_v1";
+const ThemeContext = React.createContext<ThemeValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
-  const [mode, setModeState] = React.useState<ThemeMode>("system");
-
-  React.useEffect(() => {
-    getJson<ThemeMode>(MODE_KEY, "system")
-      .then((m) => {
-        if (m === "light" || m === "dark" || m === "system") setModeState(m);
-      })
-      .catch(() => {});
-  }, []);
-
-  const setMode = React.useCallback((m: ThemeMode) => {
-    setModeState(m);
-    setJson(MODE_KEY, m).catch(() => {});
-  }, []);
-
+  const [mode, setMode] = usePersisted<ThemeMode>("theme_mode_v1", "system", isMode);
   const isDark = mode === "system" ? system === "dark" : mode === "dark";
-  const palette = isDark ? DARK : LIGHT;
 
-  const value = React.useMemo(() => ({ palette, isDark, mode, setMode }), [palette, isDark, mode, setMode]);
+  const value = React.useMemo(
+    () => ({
+      palette: isDark ? DARK : LIGHT,
+      categoryColors: isDark ? CATEGORY_DARK : CATEGORY_LIGHT,
+      isDark,
+      mode,
+      setMode
+    }),
+    [isDark, mode, setMode]
+  );
 
   return React.createElement(ThemeContext.Provider, { value }, children);
 }
 
-export function useTheme() {
-  return React.useContext(ThemeContext);
+export function useTheme(): ThemeValue {
+  const value = React.useContext(ThemeContext);
+  if (!value) throw new Error("useTheme needs a ThemeProvider");
+  return value;
 }

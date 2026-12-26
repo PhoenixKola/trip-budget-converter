@@ -2,16 +2,11 @@
   "expo": {
     "name": "Udhëto Shkurt",
     "slug": "udheto-shkurt",
-    "version": "1.0.7",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0b1220"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -19,13 +14,25 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.phoenixkola.udhetoshkurt",
-      "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0b1220"
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#FFFFFF"
       }
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 160,
+          "backgroundColor": "#EEF3FA",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#070E1C"
+          }
+        }
+      ],
       [
         "react-native-google-mobile-ads",
         {

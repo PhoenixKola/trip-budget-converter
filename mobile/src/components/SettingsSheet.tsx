@@ -1,192 +1,105 @@
 import React from "react";
-import { ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FONTS, RADIUS, useTheme, type ThemeMode } from "../theme";
-import { Button, Pill, SectionHeader, Segmented } from "../ui";
-import type { Lang } from "../i18n";
-import { t } from "../i18n";
+import { Linking, View } from "react-native";
+import Constants from "expo-constants";
+import { adChoicesRequired, openAdChoices } from "../ads";
+import { useLang, type Lang } from "../i18n";
+import { formatDay } from "../lib/format";
+import { useRates } from "../state/rates";
+import { useTheme, type ThemeMode } from "../theme";
+import { Button, Segmented, Txt } from "../ui";
+import { Sheet } from "../ui/Sheet";
 
-type Props = {
-  visible: boolean;
-  onClose: () => void;
-  lang: Lang;
-  onLang: (l: Lang) => void;
-  fxDate?: string;
-  fromCache: boolean;
-  refreshing: boolean;
-  onRefresh: () => void;
-  refreshMsg?: string;
-};
+const PRIVACY_URL = "https://github.com/PhoenixKola/trip-budget-converter/blob/main/privacy-policy.md";
 
-export function SettingsSheet({
-  visible,
-  onClose,
-  lang,
-  onLang,
-  fxDate,
-  fromCache,
-  refreshing,
-  onRefresh,
-  refreshMsg
-}: Props) {
-  const { palette, mode, setMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const anim = React.useRef(new Animated.Value(1)).current; // 1 hidden -> 0 shown
-
-  React.useEffect(() => {
-    Animated.timing(anim, {
-      toValue: visible ? 0 : 1,
-      duration: visible ? 240 : 180,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true
-    }).start();
-  }, [visible, anim]);
-
-  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 560] });
-  const overlayOpacity = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: palette.overlay, opacity: overlayOpacity }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      </Animated.View>
-
-      <Animated.View
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: palette.bg,
-            borderColor: palette.border,
-            paddingBottom: insets.bottom + 16,
-            transform: [{ translateY }]
-          }
-        ]}
-      >
-        <View style={[styles.grabber, { backgroundColor: palette.faint }]} />
-
-        <View style={styles.header}>
-          <Text style={{ fontFamily: FONTS.display, fontSize: 20, color: palette.text }}>
-            {t(lang, "settings")}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={10} style={[styles.closeBtn, { backgroundColor: palette.inputBg }]}>
-            <Ionicons name="close" size={18} color={palette.text} />
-          </Pressable>
-        </View>
-
-        <View style={styles.section}>
-          <SectionHeader icon="language-outline" title={t(lang, "language")} />
-          <Segmented
-            options={[
-              { value: "en" as Lang, label: "English" },
-              { value: "sq" as Lang, label: "Shqip" }
-            ]}
-            value={lang}
-            onChange={onLang}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <SectionHeader icon="color-palette-outline" title={t(lang, "appearance")} />
-          <Segmented
-            options={[
-              { value: "system" as ThemeMode, label: t(lang, "themeSystem"), icon: "phone-portrait-outline" },
-              { value: "light" as ThemeMode, label: t(lang, "themeLight"), icon: "sunny-outline" },
-              { value: "dark" as ThemeMode, label: t(lang, "themeDark"), icon: "moon-outline" }
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <SectionHeader
-            icon="stats-chart-outline"
-            title={t(lang, "rates")}
-            right={
-              <Pill
-                icon={fromCache ? "cloud-offline-outline" : "pulse-outline"}
-                label={fromCache ? t(lang, "cached") : t(lang, "live")}
-                tone={fromCache ? "neutral" : "success"}
-              />
-            }
-          />
-
-          <View style={[styles.ratesRow, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONTS.bodyMed, fontSize: 12, color: palette.muted }}>
-                {t(lang, "ratesDate")}
-              </Text>
-              <Text style={{ fontFamily: FONTS.displaySemi, fontSize: 16, color: palette.text, marginTop: 3 }}>
-                {fxDate ?? "—"}
-              </Text>
-              <Text style={{ fontFamily: FONTS.body, fontSize: 11, color: palette.faint, marginTop: 4 }}>
-                ECB · Banka e Shqipërisë
-              </Text>
-            </View>
-
-            {refreshing ? (
-              <ActivityIndicator color={palette.accent} />
-            ) : (
-              <Button label={t(lang, "refresh")} icon="refresh" variant="ghost" onPress={onRefresh} />
-            )}
-          </View>
-
-          {refreshMsg ? (
-            <Text style={{ fontFamily: FONTS.bodyMed, fontSize: 12, color: palette.muted, marginTop: 8 }}>
-              {refreshMsg}
-            </Text>
-          ) : null}
-        </View>
-
-        <Text style={{ fontFamily: FONTS.bodyMed, fontSize: 11, color: palette.faint, textAlign: "center", marginTop: 20 }}>
-          Udhëto Shkurt · v1.0.6
-        </Text>
-      </Animated.View>
-    </Modal>
+    <View style={{ gap: 10 }}>
+      <Txt v="heading" accessibilityRole="header">
+        {title}
+      </Txt>
+      {children}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopLeftRadius: RADIUS.xl + 4,
-    borderTopRightRadius: RADIUS.xl + 4,
-    borderWidth: 1,
-    paddingHorizontal: 20
-  },
-  grabber: {
-    alignSelf: "center",
-    marginTop: 10,
-    width: 42,
-    height: 5,
-    borderRadius: RADIUS.pill,
-    opacity: 0.5
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 14,
-    marginBottom: 4
-  },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  section: { marginTop: 20 },
-  ratesRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: RADIUS.lg,
-    padding: 14
-  }
-});
+export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { mode, setMode } = useTheme();
+  const { lang, setLang, t } = useLang();
+  const { fx, refresh, refreshing } = useRates();
+  const [result, setResult] = React.useState<"refreshed" | "refreshFailed" | null>(null);
+  const [showAdChoices, setShowAdChoices] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!visible) return;
+    setResult(null);
+    adChoicesRequired().then(setShowAdChoices);
+  }, [visible]);
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t("settings")}>
+      <Group title={t("language")}>
+        <Segmented<Lang>
+          options={[
+            { value: "sq", label: "Shqip" },
+            { value: "en", label: "English" }
+          ]}
+          value={lang}
+          onChange={setLang}
+        />
+      </Group>
+
+      <Group title={t("appearance")}>
+        <Segmented<ThemeMode>
+          options={[
+            { value: "system", label: t("themeSystem") },
+            { value: "light", label: t("themeLight") },
+            { value: "dark", label: t("themeDark") }
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+      </Group>
+
+      <Group title={t("exchangeRates")}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Txt v="strong" style={{ flex: 1 }}>
+            {t("ratesOf", { day: formatDay(fx.date, lang) })}
+          </Txt>
+          <Button
+            label={t(refreshing ? "refreshing" : "refresh")}
+            icon="refresh"
+            variant="soft"
+            disabled={refreshing}
+            onPress={async () => setResult((await refresh()) ? "refreshed" : "refreshFailed")}
+          />
+        </View>
+        {result && !refreshing ? (
+          <Txt v="small" color={result === "refreshed" ? "success" : "danger"} accessibilityLiveRegion="polite">
+            {t(result)}
+          </Txt>
+        ) : null}
+        <Txt v="small" color="muted">
+          {t("ratesSource")}
+        </Txt>
+      </Group>
+
+      <Group title={t("privacy")}>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button
+            label={t("privacyPolicy")}
+            variant="soft"
+            style={{ flex: 1 }}
+            onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}
+          />
+          {showAdChoices ? (
+            <Button label={t("adChoices")} variant="soft" style={{ flex: 1 }} onPress={openAdChoices} />
+          ) : null}
+        </View>
+      </Group>
+
+      <Txt v="small" color="muted" style={{ textAlign: "center" }}>
+        Udhëto Shkurt {Constants.expoConfig?.version}
+      </Txt>
+    </Sheet>
+  );
+}

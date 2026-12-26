@@ -17,6 +17,9 @@ const FX_PATH = resolve(REPO_ROOT, "data", "fx.json");
 const ECB_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
 const BOA_URL = "https://www.bankofalbania.org/Markets/Official_exchange_rate/";
 
+const TIMEOUT_MS = 30_000;
+const MIN_ECB_RATES = 20;
+
 function toNumber(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : null;
@@ -61,6 +64,7 @@ async function dumpBoa(html) {
 
 async function fetchLekPerEur() {
   const res = await fetch(BOA_URL, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {
       "User-Agent": "trip-budget-converter/1.0 (+https://github.com/)",
       "Accept": "text/html,application/xhtml+xml",
@@ -88,7 +92,7 @@ async function fetchLekPerEur() {
 }
 
 async function fetchEcb() {
-  const res = await fetch(ECB_URL);
+  const res = await fetch(ECB_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`ECB fetch failed: ${res.status}`);
   const xml = await res.text();
 
@@ -106,6 +110,11 @@ async function fetchEcb() {
     const currency = c.currency;
     const rate = toNumber(c.rate);
     if (currency && rate) rates[currency] = rate;
+  }
+
+  // Better to keep yesterday's file than to publish a broken one to every phone.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") || Object.keys(rates).length < MIN_ECB_RATES) {
+    throw new Error(`ECB parse failed: date=${date}, rates=${Object.keys(rates).length}`);
   }
 
   return {
@@ -181,7 +190,8 @@ async function main() {
   try {
     lek = await fetchLekPerEur();
   } catch (e) {
-    console.warn("⚠️ BoA lek fetch failed (continuing without lek):", String(e));
+    console.warn("⚠️ BoA lek fetch failed (keeping the last known rate):", String(e));
+    lek = (await readJsonIfExists(LATEST_PATH, null))?.lek ?? null;
   }
 
   if (lek) {
