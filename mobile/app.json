@@ -41,6 +41,7 @@
         }
       ],
       "expo-font",
+      "./plugins/withR8Optimization",
       [
         "expo-build-properties",
         {
