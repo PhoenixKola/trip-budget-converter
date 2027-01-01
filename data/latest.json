@@ -1,7 +1,7 @@
 {
   "base": "EUR",
   "date": "2026-12-31",
-  "fetchedAt": "2026-12-31T21:52:46.202Z",
+  "fetchedAt": "2027-01-01T22:17:06.759Z",
   "source": {
     "name": "ECB eurofxref-daily.xml",
     "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
@@ -40,7 +40,7 @@
   "lek": {
     "perEUR": 89.03,
     "updatedAt": "31.12.2026 12:13:30",
-    "fetchedAt": "2026-12-31T21:52:47.015Z",
+    "fetchedAt": "2027-01-01T22:17:07.437Z",
     "source": {
       "name": "Bank of Albania – Official exchange rate",
       "url": "https://www.bankofalbania.org/Markets/Official_exchange_rate/"
